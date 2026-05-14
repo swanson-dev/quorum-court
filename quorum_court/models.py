@@ -19,6 +19,8 @@ from anthropic import AsyncAnthropic
 from google import genai
 from openai import AsyncOpenAI
 
+from quorum_court.errors import MissingAPIKeyError
+
 DEFAULT_ADVOCATE_A_MODEL: str = os.environ.get("QC_ADVOCATE_A_MODEL", "claude-opus-4-7")
 DEFAULT_ADVOCATE_B_MODEL: str = os.environ.get("QC_ADVOCATE_B_MODEL", "gpt-5")
 DEFAULT_BENCH_MODEL: str = os.environ.get("QC_BENCH_MODEL", "gemini-2.5-pro")
@@ -42,11 +44,7 @@ def validate_api_keys() -> None:
     """
     missing = [k for k in REQUIRED_ENV_KEYS if not os.environ.get(k)]
     if missing:
-        raise RuntimeError(
-            f"Missing required API key(s): {', '.join(missing)}. "
-            f"Quorum Court requires all three providers — there is no "
-            f"same-provider fallback."
-        )
+        raise MissingAPIKeyError(missing)
 
 
 # --- Anthropic ---------------------------------------------------------------

@@ -2,11 +2,13 @@
 - value-disagreement honesty (no fake synthesis)
 - call budget ≤ 15
 - converged case skips Phase 3 entirely
+- end-of-case call-summary logging
 """
 
 from __future__ import annotations
 
 import json
+import logging
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -223,3 +225,56 @@ async def test_converged_case_skips_phase_3() -> None:
     assert verdict.calls_by_provider.get("anthropic", 0) == 2
     assert verdict.calls_by_provider.get("openai", 0) == 2
     assert verdict.calls_by_provider.get("google", 0) == 2
+
+
+# ---------------------------------------------------------------------------
+# Spec requirement — log call count + per-provider breakdown every case.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_run_case_logs_call_summary(caplog: pytest.LogCaptureFixture) -> None:
+    a_resp = _hearing_response(
+        "A",
+        [{"id": "A1", "statement": "agree", "reasoning": "r", "type": "factual"}],
+    )
+    b_resp = _hearing_response(
+        "B",
+        [{"id": "B1", "statement": "agree", "reasoning": "r", "type": "factual"}],
+        role="attacker",
+    )
+    convergence = json.dumps(
+        {
+            "disagreement_type": "converged",
+            "disputed_claim_ids": [],
+            "reasoning": "Substantive agreement.",
+        }
+    )
+
+    with (
+        patch(
+            "quorum_court.advocates.call_claude",
+            new=AsyncMock(side_effect=[a_resp, b_resp]),
+        ),
+        patch(
+            "quorum_court.advocates.call_codex",
+            new=AsyncMock(side_effect=[b_resp, a_resp]),
+        ),
+        patch(
+            "quorum_court.bench.call_gemini",
+            new=AsyncMock(side_effect=[convergence, "Converged verdict."]),
+        ),
+        caplog.at_level(logging.INFO, logger="quorum_court.court"),
+    ):
+        verdict = await run_case("Q with agreement")
+
+    summary_records = [
+        r for r in caplog.records if "call" in r.getMessage().lower()
+    ]
+    assert summary_records, "expected an end-of-case call-summary log record"
+    message = summary_records[-1].getMessage()
+    # The spec requires both the count and the per-provider breakdown.
+    assert str(verdict.call_count) in message
+    assert "anthropic" in message
+    assert "openai" in message
+    assert "google" in message

@@ -6,6 +6,7 @@ keep total calls ≤ 15.
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 
 from quorum_court.advocates import run_hearing
@@ -27,7 +28,11 @@ from quorum_court.case_types import (
 )
 from quorum_court.models import validate_api_keys
 
+logger = logging.getLogger(__name__)
+
 # 4 hearing + 1 convergence + N bench + 1 verdict ≤ 15 ⇒ N ≤ 9.
+# This is the *happy-path* ceiling: a parse-failure retry (see parsing.py)
+# is a real extra call and can push a given case above 15.
 MAX_BENCH_CALLS: int = 9
 
 
@@ -157,14 +162,27 @@ async def run_case(question: str) -> Verdict:
     ):
         winning_advocate = _score_advocates(verifications)
 
-    provider_counts = Counter(c.provider for c in case_record.calls)
+    provider_counts = dict(Counter(c.provider for c in case_record.calls))
 
-    return Verdict(
+    verdict = Verdict(
         disagreement_type=convergence.disagreement_type,
         resolved_claims=verifications,
         unresolved_tradeoff=unresolved_tradeoff,
         winning_advocate=winning_advocate,
         transcript=case_record,
         call_count=len(case_record.calls),
-        calls_by_provider=dict(provider_counts),
+        calls_by_provider=provider_counts,
     )
+
+    # Spec requirement: log call count + per-provider breakdown every case.
+    breakdown = ", ".join(
+        f"{provider}={count}" for provider, count in sorted(provider_counts.items())
+    )
+    logger.info(
+        "Case complete (%s): %d API call(s) — %s",
+        verdict.disagreement_type.value,
+        verdict.call_count,
+        breakdown,
+    )
+
+    return verdict

@@ -13,6 +13,11 @@ from quorum_court.case_types import (
     Verdict,
 )
 from quorum_court.court import run_case
+from quorum_court.errors import (
+    MalformedResponseError,
+    MissingAPIKeyError,
+    QuorumCourtError,
+)
 
 __all__ = [
     "AdvocateTurn",
@@ -23,6 +28,9 @@ __all__ = [
     "ConvergenceCheck",
     "DisagreementType",
     "HearingRound",
+    "MalformedResponseError",
+    "MissingAPIKeyError",
+    "QuorumCourtError",
     "VerificationResult",
     "Verdict",
     "run_case",

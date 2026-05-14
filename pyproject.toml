@@ -31,3 +31,6 @@ packages = ["quorum_court"]
 asyncio_mode = "strict"
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+markers = [
+    "smoke: real-API smoke tests; opt-in via QC_RUN_SMOKE_TESTS=1 with real keys",
+]
