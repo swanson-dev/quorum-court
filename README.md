@@ -2,6 +2,10 @@
 
 > A quorum, not a council.
 
+[![CI](https://github.com/swanson-dev/quorum-court/actions/workflows/ci.yml/badge.svg)](https://github.com/swanson-dev/quorum-court/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A minimal Python implementation of an adversarial debate LLM system with a
 verification layer. Counter-design to N×M multi-model councils — fewer
 models, more verification, honest disagreement reporting.
@@ -84,18 +88,53 @@ Override defaults via `QC_ADVOCATE_A_MODEL` / `QC_ADVOCATE_B_MODEL` /
 
 ```bash
 python -m pip install -e ".[dev]"
+```
+
+### Try it with zero API keys
+
+Mock mode runs the full four-phase pipeline against canned, internally
+consistent scenarios — no provider keys, no network, no cost:
+
+```bash
+quorum-court --mock "Should a Series A startup ship fast or invest in tests?"
+quorum-court --mock --scenario factual --json "Is Rust outpacing Go?"
+
+# Or via an example script:
+QC_MOCK_MODE=1 python -m examples.value_disagreement
+```
+
+`QC_MOCK_SCENARIO` picks the debate: `value` (default), `factual`, or
+`causal`. Mock mode exercises the real orchestrator, parsing, retry, and
+call-accounting code — only the network boundary is faked. See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#mock-mode) for how it plugs in.
+
+### Run against live providers
+
+```bash
 cp .env.example .env   # fill in three keys
-pytest                  # 23 mocked tests, ~3 seconds — no API calls, no cost
+quorum-court "Should we adopt microservices?"
 python -m examples.value_disagreement
 ```
 
-The default `pytest` run mocks every SDK call: fast, free, deterministic.
-To verify the pinned model strings and SDK call shapes against live
-providers, run the opt-in smoke tests (real keys + real cost):
+### Tests
 
 ```bash
-QC_RUN_SMOKE_TESTS=1 pytest tests/test_smoke_real_api.py -v
+pytest                  # mocked + mock-mode + CLI tests — fast, free, deterministic
+QC_RUN_SMOKE_TESTS=1 pytest -m smoke   # opt-in: verifies live SDK call shapes (real keys + cost)
 ```
+
+## CLI
+
+```
+quorum-court [--mock] [--scenario {value,factual,causal}] [--json] [-v] "question"
+```
+
+| Flag | Effect |
+|------|--------|
+| `--mock` | Run keyless against canned scenarios (sets `QC_MOCK_MODE`) |
+| `--scenario` | Which canned debate to run in mock mode |
+| `--json` | Print the full `Verdict` as JSON instead of a human summary |
+| `-v`, `--verbose` | Enable INFO logging (per-case call accounting) |
 
 ## Entry point
 
@@ -200,17 +239,20 @@ the Bench, and Phase 4 is told to surface the tradeoff verbatim.
 ```
 quorum-court/
 ├── quorum_court/
-│   ├── __init__.py          # Public re-exports (incl. error types)
+│   ├── __init__.py          # Public re-exports (incl. error types) + __version__
 │   ├── case_types.py        # Pydantic contracts; extra="forbid" everywhere
 │   ├── court.py             # run_case() orchestrator + 9-call bench cap
 │   ├── advocates.py         # Phase 1: Hearing
 │   ├── bench.py             # Phases 2, 3, 4
 │   ├── models.py            # Three native call functions, no abstraction
+│   ├── mock.py              # Keyless mock mode: scenarios + phase detection
 │   ├── parsing.py           # call_and_parse: retry-once-then-fail wrapper
 │   ├── errors.py            # QuorumCourtError + typed subclasses
-│   └── prompts.py           # All prompts; two TODO(josh) markers for tuning
-├── tests/                   # 23 mocked tests + 3 opt-in real-API smoke tests
-└── examples/                # One per non-converged disagreement type
+│   ├── prompts.py           # All prompts; two TODO(josh) markers for tuning
+│   └── cli.py               # quorum-court console-script entry point
+├── tests/                   # mocked + mock-mode + CLI tests; 3 opt-in smoke tests
+├── examples/                # One per non-converged disagreement type
+└── docs/ARCHITECTURE.md     # Contributor-facing architecture tour
 ```
 
 ## Non-goals (v1)
@@ -220,6 +262,14 @@ quorum-court/
 - No local-model support.
 - No web UI, streaming, or MCP integration.
 - No same-provider Bench fallback. If Gemini is down, the case fails loudly.
+
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). You can
+develop and test the entire pipeline keyless via mock mode, so no API keys or
+cost are needed to get started. The two `TODO(josh)` markers in `prompts.py`
+are well-scoped good first issues. Changes are tracked in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

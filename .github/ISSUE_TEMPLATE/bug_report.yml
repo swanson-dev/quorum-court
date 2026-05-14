@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in Quorum Court behaves incorrectly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. If you can reproduce it in **mock mode**
+        (`QC_MOCK_MODE=1`, no API keys), please say so — it makes the issue far
+        easier to triage.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you observe, and what did you expect instead?
+      placeholder: I ran `quorum-court --mock "..."` and ...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: A minimal command or code snippet.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      description: Did this happen in mock mode or against live providers?
+      options:
+        - Mock mode (QC_MOCK_MODE=1)
+        - Live providers (real API keys)
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: traceback
+    attributes:
+      label: Traceback / output
+      description: Paste the full error output if there is one.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "Output of: python -c \"import quorum_court; print(quorum_court.__version__)\""
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12.4"
+    validations:
+      required: true
