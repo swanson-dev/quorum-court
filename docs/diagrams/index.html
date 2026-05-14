@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quorum Court &mdash; Diagrams</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Cormorant Garamond', 'Georgia', serif;
+    --font-body: system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+    --bg: #14110f;
+    --surface: #1c1814;
+    --surface2: #241e18;
+    --border: rgba(212, 175, 110, 0.12);
+    --border-bright: rgba(212, 175, 110, 0.30);
+    --text: #ede2cc;
+    --text-dim: #a89479;
+    --brass: #d4af6e;
+    --oxblood: #c5524a;
+    --petrol: #5dc3d2;
+    --cyan: #5cd1e6;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6efe1;
+      --surface: #fdf8ec;
+      --surface2: #f1e8d2;
+      --border: rgba(40, 30, 20, 0.10);
+      --border-bright: rgba(40, 30, 20, 0.28);
+      --text: #2a1f12;
+      --text-dim: #6e5c44;
+      --brass: #8a6a2a;
+      --oxblood: #8a2a25;
+      --petrol: #1d6470;
+      --cyan: #0e6b80;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 20% 0%, rgba(212,175,110,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(197,82,74,0.07) 0%, transparent 45%);
+    color: var(--text);
+    font-family: var(--font-body);
+    padding: 64px 32px;
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .anim { animation: fadeUp 0.45s ease-out both; animation-delay: calc(var(--i, 0) * 0.08s); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+  }
+  .container { max-width: 920px; margin: 0 auto; }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: 64px;
+    font-weight: 500;
+    letter-spacing: -1.4px;
+    line-height: 1;
+    margin-bottom: 14px;
+    text-wrap: balance;
+  }
+  h1 em { font-style: italic; color: var(--brass); font-weight: 400; }
+  .lede {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 22px;
+    color: var(--text-dim);
+    max-width: 660px;
+    line-height: 1.4;
+    margin-bottom: 48px;
+  }
+
+  .grid {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: 1fr;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 12px;
+    padding: 26px 30px;
+    text-decoration: none;
+    color: var(--text);
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+  .card:hover {
+    transform: translateX(4px);
+    border-color: var(--border-bright);
+    border-left-color: var(--accent);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+  }
+  .card--arch { --accent: var(--brass); }
+  .card--tax { --accent: var(--petrol); }
+  .card--flow { --accent: var(--cyan); }
+
+  .card__num {
+    position: absolute;
+    top: 22px;
+    right: 28px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 44px;
+    color: var(--accent);
+    opacity: 0.55;
+    line-height: 1;
+  }
+  .card__tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .card__title {
+    font-family: var(--font-display);
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    line-height: 1.05;
+  }
+  .card__desc {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-dim);
+    max-width: 560px;
+  }
+  .card__desc code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: rgba(212,175,110,0.10);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  .card__meta {
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .card__meta strong { color: var(--text); font-weight: 500; }
+
+  .footer {
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .footer a { color: var(--brass); text-decoration: none; border-bottom: 1px dashed currentColor; }
+  .footer a:hover { color: var(--text); }
+
+  @media (max-width: 720px) {
+    body { padding: 36px 18px; }
+    h1 { font-size: 42px; }
+    .card { padding: 20px 22px; }
+    .card__title { font-size: 26px; }
+    .card__num { font-size: 32px; top: 18px; right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="anim" style="--i:0">
+    <div class="eyebrow">Quorum Court &middot; visual docs</div>
+    <h1>Three views of the same <em>court</em>.</h1>
+    <p class="lede">A repo this small earns its three diagrams: the <em>chamber</em>, the <em>taxonomy</em>, and the <em>flow</em>. Each leans into a different question a reader might bring.</p>
+  </div>
+
+  <div class="grid">
+
+    <a class="card card--arch anim" href="./architecture.html" style="--i:1">
+      <div class="card__num">I</div>
+      <div class="card__tag">Architecture</div>
+      <div class="card__title">The chamber</div>
+      <div class="card__desc">
+        Provider isolation, the four phases, the call budget, and where each piece lives in the codebase. Start here if the question is <em>&ldquo;what is this thing?&rdquo;</em>
+      </div>
+      <div class="card__meta">
+        <span><strong>Phases:</strong> 4</span>
+        <span><strong>Providers:</strong> 3</span>
+        <span><strong>Style:</strong> dark judicial</span>
+      </div>
+    </a>
+
+    <a class="card card--tax anim" href="./disagreement-taxonomy.html" style="--i:2">
+      <div class="card__num">II</div>
+      <div class="card__tag">Taxonomy</div>
+      <div class="card__title">Three kinds of <em>no</em></div>
+      <div class="card__desc">
+        Side-by-side comparison of <code>diverge_factual</code>, <code>diverge_causal</code>, and <code>diverge_value</code> &mdash; with real example questions, bench routing, and verdict shape per type.
+      </div>
+      <div class="card__meta">
+        <span><strong>Rows:</strong> 3 + converged</span>
+        <span><strong>Style:</strong> editorial cream</span>
+      </div>
+    </a>
+
+    <a class="card card--flow anim" href="./deliberation-flow.html" style="--i:3">
+      <div class="card__num">III</div>
+      <div class="card__tag">Flow</div>
+      <div class="card__title">Question &rarr; verdict</div>
+      <div class="card__desc">
+        End-to-end trace of one <code>run_case()</code>: which calls fire, in what order, when the Bench is skipped, and how Phase&nbsp;2's classification routes the final verdict shape.
+      </div>
+      <div class="card__meta">
+        <span><strong>Engine:</strong> mermaid + elk</span>
+        <span><strong>Style:</strong> blueprint</span>
+      </div>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    <span>docs/diagrams/ &middot; self-contained HTML, no build step</span>
+    <span><a href="../../README.md">&larr; README</a></span>
+  </div>
+
+</div>
+
+</body>
+</html>

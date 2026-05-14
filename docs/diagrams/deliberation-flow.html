@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deliberation Flow &mdash; Quorum Court</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-body: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+
+    /* Dark-first blueprint: deep navy + cyan + amber */
+    --bg: #0b121f;
+    --surface: #131c2d;
+    --surface2: #1a2438;
+    --surface-elevated: #1e2a42;
+    --border: rgba(120, 200, 230, 0.10);
+    --border-bright: rgba(120, 200, 230, 0.24);
+    --text: #e6efff;
+    --text-dim: #8aa0c4;
+    --cyan: #5cd1e6;
+    --cyan-dim: rgba(92, 209, 230, 0.12);
+    --amber: #e8b860;
+    --amber-dim: rgba(232, 184, 96, 0.12);
+    --rose: #e88a96;
+    --rose-dim: rgba(232, 138, 150, 0.12);
+    --sage: #8ec98a;
+    --sage-dim: rgba(142, 201, 138, 0.12);
+    --violet: #a99cff;
+    --violet-dim: rgba(169, 156, 255, 0.12);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f0f4fa;
+      --surface: #ffffff;
+      --surface2: #e8eef7;
+      --surface-elevated: #ffffff;
+      --border: rgba(20, 40, 70, 0.10);
+      --border-bright: rgba(20, 40, 70, 0.22);
+      --text: #0c1a2e;
+      --text-dim: #4d6480;
+      --cyan: #0e6b80;
+      --cyan-dim: rgba(14, 107, 128, 0.08);
+      --amber: #9a6a14;
+      --amber-dim: rgba(154, 106, 20, 0.08);
+      --rose: #a8323e;
+      --rose-dim: rgba(168, 50, 62, 0.08);
+      --sage: #4a7a3c;
+      --sage-dim: rgba(74, 122, 60, 0.10);
+      --violet: #5b4ca8;
+      --violet-dim: rgba(91, 76, 168, 0.08);
+    }
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+    color: var(--text);
+    font-family: var(--font-body);
+    padding: 48px 32px;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .anim {
+    animation: fadeUp 0.45s ease-out both;
+    animation-delay: calc(var(--i, 0) * 0.06s);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  .container { max-width: 1180px; margin: 0 auto; }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -1.4px;
+    line-height: 1.05;
+    margin-bottom: 10px;
+    text-wrap: balance;
+  }
+  h1 span { color: var(--cyan); }
+  .lede {
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text-dim);
+    max-width: 720px;
+    margin-bottom: 28px;
+  }
+  .lede code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+
+  /* Budget ribbon */
+  .budget {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .budget__cell { display: flex; flex-direction: column; gap: 2px; }
+  .budget__cell .label {
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .budget__cell .val {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .budget__cell .val .dim { color: var(--text-dim); font-weight: 400; }
+  .budget__plus { color: var(--text-dim); font-size: 18px; padding: 0 4px; }
+  .budget__total {
+    border-left: 1px solid var(--border);
+    padding-left: 18px;
+    text-align: right;
+  }
+  .budget__total .total-num {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--cyan);
+    line-height: 1;
+  }
+  .budget__total .total-label {
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* Mermaid container */
+  .mermaid-wrap {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px 24px;
+    overflow: auto;
+    margin-bottom: 28px;
+    min-height: 520px;
+  }
+  .mermaid-wrap .mermaid {
+    display: flex;
+    justify-content: center;
+    transition: transform 0.2s ease;
+    transform-origin: top center;
+  }
+  .mermaid-wrap.is-zoomed { cursor: grab; }
+  .mermaid-wrap.is-panning { cursor: grabbing; user-select: none; }
+
+  .zoom-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    gap: 2px;
+    z-index: 10;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+  }
+  .zoom-controls button {
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .zoom-controls button:hover { background: var(--cyan-dim); color: var(--cyan); }
+
+  .mermaid-wrap { scrollbar-width: thin; scrollbar-color: var(--border-bright) transparent; }
+  .mermaid-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+  .mermaid-wrap::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+  /* Mermaid SVG overrides */
+  .mermaid .nodeLabel {
+    font-family: var(--font-body) !important;
+    font-size: 15px !important;
+  }
+  .mermaid .edgeLabel {
+    font-family: var(--font-mono) !important;
+    font-size: 12px !important;
+  }
+  .mermaid .node rect,
+  .mermaid .node polygon,
+  .mermaid .node circle {
+    stroke-width: 1.5px !important;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .legend-item { display: flex; align-items: center; gap: 7px; }
+  .legend-swatch {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    border: 1.5px solid currentColor;
+  }
+  .legend-item.cyan { color: var(--cyan); }
+  .legend-item.amber { color: var(--amber); }
+  .legend-item.sage { color: var(--sage); }
+  .legend-item.rose { color: var(--rose); }
+  .legend-item.violet { color: var(--violet); }
+  .legend-swatch--cyan { background: var(--cyan-dim); }
+  .legend-swatch--amber { background: var(--amber-dim); }
+  .legend-swatch--sage { background: var(--sage-dim); }
+  .legend-swatch--rose { background: var(--rose-dim); }
+  .legend-swatch--violet { background: var(--violet-dim); }
+
+  /* Walkthroughs */
+  .scenarios {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .scenario {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .scenario--converged { --accent: var(--sage); }
+  .scenario--factual { --accent: var(--amber); }
+  .scenario--value { --accent: var(--rose); }
+
+  .scenario .tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .scenario h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    letter-spacing: -0.2px;
+  }
+  .scenario .calls {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+  .scenario .calls strong { color: var(--text); }
+  .scenario p {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-dim);
+  }
+  .scenario p code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--surface2);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .footer-note {
+    border-top: 1px solid var(--border);
+    padding-top: 22px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text-dim);
+    max-width: 880px;
+  }
+  .footer-note strong { color: var(--text); font-weight: 600; }
+  .footer-note code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  @media (max-width: 760px) {
+    body { padding: 24px 14px; }
+    h1 { font-size: 30px; }
+    .budget { grid-template-columns: 1fr 1fr; }
+    .budget__plus { display: none; }
+    .budget__total { border-left: none; padding-left: 0; text-align: left; grid-column: 1 / -1; }
+    .scenarios { grid-template-columns: 1fr; }
+    .mermaid-wrap { padding: 16px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="anim" style="--i:0">
+    <div class="eyebrow">Deliberation Flow &nbsp;&middot;&nbsp; one case, end-to-end</div>
+    <h1>From <span>question</span> to <span>verdict</span> in &le;&nbsp;15 calls.</h1>
+    <p class="lede">
+      Every <code>run_case()</code> follows the same skeleton. What changes between cases is which branch Phase&nbsp;2 picks &mdash; and that single classification determines whether the Bench gets called at all, whether a winner can be named, and whether the Verdict surfaces a tradeoff or claims resolution.
+    </p>
+  </div>
+
+  <!-- Budget ribbon -->
+  <div class="budget anim" style="--i:1">
+    <div class="budget__cell">
+      <span class="label">Phase I &middot; Hearing</span>
+      <span class="val">4 calls <span class="dim">advocates</span></span>
+    </div>
+    <div class="budget__cell">
+      <span class="label">Phase II &middot; Convergence</span>
+      <span class="val">1 call <span class="dim">bench</span></span>
+    </div>
+    <div class="budget__cell">
+      <span class="label">Phase III &middot; Bench</span>
+      <span class="val">0&ndash;9 calls <span class="dim">parallel</span></span>
+    </div>
+    <div class="budget__cell">
+      <span class="label">Phase IV &middot; Verdict</span>
+      <span class="val">1 call <span class="dim">bench</span></span>
+    </div>
+    <div class="budget__total">
+      <div class="total-num">6&ndash;15</div>
+      <div class="total-label">Total budget</div>
+    </div>
+  </div>
+
+  <div class="legend anim" style="--i:2">
+    <div class="legend-item cyan"><span class="legend-swatch legend-swatch--cyan"></span> advocate call (anthropic / openai)</div>
+    <div class="legend-item violet"><span class="legend-swatch legend-swatch--violet"></span> bench call (google)</div>
+    <div class="legend-item amber"><span class="legend-swatch legend-swatch--amber"></span> decision / classification</div>
+    <div class="legend-item sage"><span class="legend-swatch legend-swatch--sage"></span> resolved &mdash; winner named</div>
+    <div class="legend-item rose"><span class="legend-swatch legend-swatch--rose"></span> values clash &mdash; tradeoff surfaced</div>
+  </div>
+
+  <!-- The diagram -->
+  <div class="mermaid-wrap anim" style="--i:3">
+    <div class="zoom-controls">
+      <button onclick="zoomDiagram(this, 1.2)" title="Zoom in">+</button>
+      <button onclick="zoomDiagram(this, 0.8)" title="Zoom out">&minus;</button>
+      <button onclick="resetZoom(this)" title="Reset zoom">&#8634;</button>
+    </div>
+    <pre class="mermaid">
+flowchart TD
+    Q(["User question<br/>run_case(question)"]):::input
+
+    %% Phase 1
+    R1A["<b>Round 1 &middot; Claude proposes</b><br/>typed claims A1, A2, A3&hellip;"]:::adv
+    R1B["<b>Round 1 &middot; Codex attacks</b><br/>typed claims B1, B2&hellip;"]:::adv
+    R2B["<b>Round 2 &middot; Codex proposes</b><br/>typed claims B3, B4&hellip;"]:::adv
+    R2A["<b>Round 2 &middot; Claude attacks</b><br/>typed claims A4, A5&hellip;"]:::adv
+
+    %% Phase 2
+    CONV{{"<b>Phase II &middot; Convergence</b><br/>Gemini classifies disagreement"}}:::decision
+
+    %% Branches
+    CV["converged"]:::tagSage
+    CF["diverge_factual"]:::tagAmber
+    CC["diverge_causal"]:::tagAmber
+    CL["diverge_value"]:::tagRose
+
+    %% Filter step
+    FILTER["<b>_select_claims_for_bench</b><br/>drop value claims, cap at 9"]:::filter
+
+    %% Phase 3
+    BENCH["<b>Phase III &middot; The Bench (parallel)</b><br/>asyncio.gather over disputed claims<br/>each &rarr; supported / refuted / unverifiable"]:::bench
+
+    %% Phase 4
+    VERDICT["<b>Phase IV &middot; Render verdict</b><br/>Gemini writes verdict text"]:::bench
+
+    %% Outcomes
+    O_AGREE(["<b>Verdict</b> &middot; agreement summary<br/>winning_advocate=None<br/>unresolved_tradeoff=None<br/>calls = 6"]):::outSage
+    O_RESOLVED(["<b>Verdict</b> &middot; winner named<br/>_score_advocates: +1 supported / -1 refuted<br/>winning_advocate &isin; {A, B, None on tie}"]):::outSage
+    O_TRADEOFF(["<b>Verdict</b> &middot; tradeoff surfaced<br/>winning_advocate=None<br/>unresolved_tradeoff=verdict_text"]):::outRose
+
+    %% Edges
+    Q --> R1A
+    R1A --> R1B
+    R1B --> R2B
+    R2B --> R2A
+    R2A --> CONV
+
+    CONV --> CV
+    CONV --> CF
+    CONV --> CC
+    CONV --> CL
+
+    CV --> VERDICT
+    CF --> FILTER
+    CC --> FILTER
+    CL --> VERDICT
+
+    FILTER --> BENCH
+    BENCH --> VERDICT
+
+    VERDICT --> O_AGREE
+    VERDICT --> O_RESOLVED
+    VERDICT --> O_TRADEOFF
+
+    CV -. routes to .-> O_AGREE
+    CL -. routes to .-> O_TRADEOFF
+
+    %% Class styling
+    classDef input fill:#1a2438,stroke:#5cd1e6,stroke-width:2px,color:#e6efff
+    classDef adv fill:#13283a,stroke:#5cd1e6,stroke-width:1.5px,color:#e6efff
+    classDef bench fill:#241a3a,stroke:#a99cff,stroke-width:1.5px,color:#e6efff
+    classDef decision fill:#2a2418,stroke:#e8b860,stroke-width:2px,color:#e6efff
+    classDef filter fill:#1f2a3a,stroke:#8aa0c4,stroke-width:1.5px,color:#e6efff,stroke-dasharray:4 3
+    classDef tagSage fill:#1a2e1c,stroke:#8ec98a,stroke-width:1.5px,color:#e6efff
+    classDef tagAmber fill:#2a2418,stroke:#e8b860,stroke-width:1.5px,color:#e6efff
+    classDef tagRose fill:#2e1a20,stroke:#e88a96,stroke-width:1.5px,color:#e6efff
+    classDef outSage fill:#1a2e1c,stroke:#8ec98a,stroke-width:2px,color:#e6efff
+    classDef outRose fill:#2e1a20,stroke:#e88a96,stroke-width:2px,color:#e6efff
+    </pre>
+  </div>
+
+  <!-- Three walkthroughs -->
+  <div class="scenarios anim" style="--i:4">
+    <div class="scenario scenario--converged">
+      <div class="tag">scenario A</div>
+      <h3>Converged</h3>
+      <div class="calls"><strong>6 calls</strong> &middot; 4 advocate + 2 bench</div>
+      <p>
+        Phase&nbsp;2 returns <code>CONVERGED</code>. Phase&nbsp;3 is skipped entirely &mdash; not because there's nothing to verify, but because there's no <em>dispute</em> to verify between. The Verdict summarizes agreement and the case finishes at minimum budget.
+      </p>
+    </div>
+    <div class="scenario scenario--factual">
+      <div class="tag">scenario B</div>
+      <h3>Factual or causal</h3>
+      <div class="calls"><strong>up to 15 calls</strong> &middot; 4 + 1 + N + 1, N&le;9</div>
+      <p>
+        Disputed claim ids flow through <code>_select_claims_for_bench</code> (value claims dropped, count capped at <code>MAX_BENCH_CALLS=9</code>). The Bench verifies in parallel via <code>asyncio.gather</code>. <code>_score_advocates</code> reads ids prefixed <code>A*</code> / <code>B*</code> and names the leaning side &mdash; or <code>None</code> on a tie.
+      </p>
+    </div>
+    <div class="scenario scenario--value">
+      <div class="tag">scenario C</div>
+      <h3>Value</h3>
+      <div class="calls"><strong>6 calls</strong> &middot; same shape as converged</div>
+      <p>
+        Phase&nbsp;3 is also skipped &mdash; but for the opposite reason. There <em>is</em> a dispute, and no fact resolves it. Phase&nbsp;4 is told to surface the tradeoff. <code>winning_advocate</code> stays <code>None</code>, <code>unresolved_tradeoff</code> carries the verdict text. Honest disagreement, cheaply.
+      </p>
+    </div>
+  </div>
+
+  <div class="footer-note anim" style="--i:5">
+    <strong>Why the dotted edges matter.</strong>
+    The solid edges show every code path. The dotted edges from <code>converged</code> &rarr; agreement-summary and <code>diverge_value</code> &rarr; tradeoff-surfaced are the structural commitments: those branches <em>cannot</em> reach the &ldquo;winner named&rdquo; outcome no matter what the LLM produces, because <code>_select_claims_for_bench</code> never feeds them claims and <code>court.py</code> hard-routes the <code>winning_advocate</code> field by <code>disagreement_type</code>. The schema and the orchestrator together enforce what the prompt only suggests.
+  </div>
+
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  import elkLayouts from 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk/dist/mermaid-layout-elk.esm.min.mjs';
+
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+  mermaid.registerLayoutLoaders(elkLayouts);
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    look: 'classic',
+    layout: 'elk',
+    themeVariables: {
+      background: 'transparent',
+      primaryColor: isDark ? '#13283a' : '#e8eef7',
+      primaryBorderColor: isDark ? '#5cd1e6' : '#0e6b80',
+      primaryTextColor: isDark ? '#e6efff' : '#0c1a2e',
+      lineColor: isDark ? '#8aa0c4' : '#4d6480',
+      fontSize: '15px',
+      fontFamily: "'Bricolage Grotesque', system-ui, sans-serif",
+      clusterBkg: 'transparent',
+      clusterBorder: isDark ? 'rgba(120,200,230,0.18)' : 'rgba(20,40,70,0.18)',
+    }
+  });
+</script>
+<script>
+  function updateZoomState(wrap) {
+    var t = wrap.querySelector('.mermaid');
+    var z = parseFloat(t.dataset.zoom || '1');
+    wrap.classList.toggle('is-zoomed', z > 1);
+  }
+  function zoomDiagram(btn, factor) {
+    var wrap = btn.closest('.mermaid-wrap');
+    var t = wrap.querySelector('.mermaid');
+    var cur = parseFloat(t.dataset.zoom || '1');
+    var next = Math.min(Math.max(cur * factor, 0.3), 5);
+    t.dataset.zoom = next;
+    t.style.transform = 'scale(' + next + ')';
+    updateZoomState(wrap);
+  }
+  function resetZoom(btn) {
+    var wrap = btn.closest('.mermaid-wrap');
+    var t = wrap.querySelector('.mermaid');
+    t.dataset.zoom = '1';
+    t.style.transform = 'scale(1)';
+    updateZoomState(wrap);
+  }
+  document.querySelectorAll('.mermaid-wrap').forEach(function(wrap) {
+    wrap.addEventListener('wheel', function(e) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      var t = wrap.querySelector('.mermaid');
+      var cur = parseFloat(t.dataset.zoom || '1');
+      var factor = e.deltaY < 0 ? 1.1 : 0.9;
+      var next = Math.min(Math.max(cur * factor, 0.3), 5);
+      t.dataset.zoom = next;
+      t.style.transform = 'scale(' + next + ')';
+      updateZoomState(wrap);
+    }, { passive: false });
+
+    var sx, sy, sl, st;
+    wrap.addEventListener('mousedown', function(e) {
+      if (e.target.closest('.zoom-controls')) return;
+      var t = wrap.querySelector('.mermaid');
+      if (parseFloat(t.dataset.zoom || '1') <= 1) return;
+      wrap.classList.add('is-panning');
+      sx = e.clientX; sy = e.clientY;
+      sl = wrap.scrollLeft; st = wrap.scrollTop;
+    });
+    window.addEventListener('mousemove', function(e) {
+      if (!wrap.classList.contains('is-panning')) return;
+      wrap.scrollLeft = sl - (e.clientX - sx);
+      wrap.scrollTop = st - (e.clientY - sy);
+    });
+    window.addEventListener('mouseup', function() {
+      wrap.classList.remove('is-panning');
+    });
+  });
+</script>
+
+</body>
+</html>

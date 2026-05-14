@@ -10,7 +10,13 @@ from __future__ import annotations
 
 import asyncio
 
-from quorum_court import run_case
+from dotenv import load_dotenv
+
+# Must run before importing quorum_court — models.py reads QC_*_MODEL env
+# vars at import time, so .env-pinned model overrides need to be loaded first.
+load_dotenv()
+
+from quorum_court import run_case  # noqa: E402
 
 
 QUESTION = (

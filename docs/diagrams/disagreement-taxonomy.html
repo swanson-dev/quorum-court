@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disagreement Taxonomy &mdash; Quorum Court</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Instrument Serif', 'Georgia', serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+
+    /* Light-first: cream paper + petrol teal + clay rust */
+    --bg: #f5efe2;
+    --surface: #fbf6ea;
+    --surface2: #ede5d2;
+    --surface-elevated: #ffffff;
+    --border: rgba(40, 30, 20, 0.10);
+    --border-bright: rgba(40, 30, 20, 0.22);
+    --text: #251f17;
+    --text-dim: #6e604a;
+    --petrol: #1d6470;
+    --petrol-dim: rgba(29, 100, 112, 0.08);
+    --rust: #a04528;
+    --rust-dim: rgba(160, 69, 40, 0.08);
+    --olive: #6a7236;
+    --olive-dim: rgba(106, 114, 54, 0.10);
+    --plum: #6d3a5c;
+    --plum-dim: rgba(109, 58, 92, 0.10);
+
+    /* Status colors */
+    --resolvable: #4d7a3c;
+    --resolvable-dim: rgba(77, 122, 60, 0.12);
+    --unresolvable: #a04528;
+    --unresolvable-dim: rgba(160, 69, 40, 0.10);
+    --partial: #b07020;
+    --partial-dim: rgba(176, 112, 32, 0.10);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161412;
+      --surface: #1f1c18;
+      --surface2: #28241e;
+      --surface-elevated: #2e2924;
+      --border: rgba(230, 215, 190, 0.08);
+      --border-bright: rgba(230, 215, 190, 0.20);
+      --text: #ece1cd;
+      --text-dim: #a4957a;
+      --petrol: #5dc3d2;
+      --petrol-dim: rgba(93, 195, 210, 0.12);
+      --rust: #e08260;
+      --rust-dim: rgba(224, 130, 96, 0.12);
+      --olive: #b6c065;
+      --olive-dim: rgba(182, 192, 101, 0.10);
+      --plum: #d49bbf;
+      --plum-dim: rgba(212, 155, 191, 0.12);
+      --resolvable: #98d97b;
+      --resolvable-dim: rgba(152, 217, 123, 0.12);
+      --unresolvable: #e08260;
+      --unresolvable-dim: rgba(224, 130, 96, 0.12);
+      --partial: #e8b860;
+      --partial-dim: rgba(232, 184, 96, 0.12);
+    }
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 0% 0%, var(--petrol-dim) 0%, transparent 45%),
+      radial-gradient(ellipse at 100% 100%, var(--rust-dim) 0%, transparent 40%);
+    color: var(--text);
+    font-family: var(--font-body);
+    padding: 48px 32px;
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .anim {
+    animation: fadeUp 0.4s ease-out both;
+    animation-delay: calc(var(--i, 0) * 0.05s);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  .container { max-width: 1180px; margin: 0 auto; }
+
+  /* Header */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--petrol);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: 64px;
+    font-weight: 400;
+    letter-spacing: -1.2px;
+    line-height: 1.0;
+    text-wrap: balance;
+    margin-bottom: 12px;
+  }
+  h1 i { color: var(--rust); }
+  .lede {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 22px;
+    color: var(--text-dim);
+    max-width: 720px;
+    line-height: 1.4;
+    margin-bottom: 32px;
+  }
+
+  /* KPI strip */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+  .kpi {
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .kpi__num {
+    font-family: var(--font-display);
+    font-size: 42px;
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .kpi__num--petrol { color: var(--petrol); }
+  .kpi__num--rust { color: var(--rust); }
+  .kpi__num--olive { color: var(--olive); }
+  .kpi__label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+  .kpi__sub {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .legend-item { display: flex; align-items: center; gap: 7px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+  }
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  thead th {
+    background: var(--surface2);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--text-dim);
+    text-align: left;
+    padding: 16px 18px;
+    border-bottom: 2px solid var(--border-bright);
+    vertical-align: bottom;
+  }
+
+  tbody td {
+    padding: 22px 18px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* First column = the type (largest) */
+  .type-cell {
+    min-width: 200px;
+    border-left: 4px solid var(--type-accent, var(--text-dim));
+  }
+  .type-cell .enum {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--type-accent);
+    font-weight: 600;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .type-cell .name {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 1.0;
+    margin-bottom: 8px;
+    letter-spacing: -0.4px;
+  }
+  .type-cell .gloss {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  tr.row-factual { --type-accent: var(--olive); }
+  tr.row-causal { --type-accent: var(--petrol); }
+  tr.row-value { --type-accent: var(--rust); }
+
+  /* Wide cells */
+  .wide { min-width: 220px; max-width: 320px; }
+  .narrow { min-width: 140px; max-width: 180px; }
+
+  /* Example block */
+  .example {
+    background: var(--surface2);
+    border-left: 2px solid var(--type-accent);
+    padding: 10px 12px;
+    border-radius: 0 6px 6px 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .example .src {
+    display: block;
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    letter-spacing: 0.3px;
+  }
+
+  /* Status badge */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .status--resolvable { background: var(--resolvable-dim); color: var(--resolvable); }
+  .status--unresolvable { background: var(--unresolvable-dim); color: var(--unresolvable); }
+  .status--partial { background: var(--partial-dim); color: var(--partial); }
+
+  /* Code in cells */
+  td code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--petrol-dim);
+    color: var(--petrol);
+    padding: 1px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  td .dim { color: var(--text-dim); display: block; font-size: 11px; margin-top: 6px; font-family: var(--font-mono); }
+
+  /* Footer block under table */
+  .footnote {
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .note {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text-dim);
+  }
+  .note h4 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 6px;
+    letter-spacing: -0.2px;
+  }
+  .note code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--rust-dim);
+    color: var(--rust);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* The fourth row — converged */
+  .converged-row {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px dashed var(--border-bright);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 13px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .converged-row strong {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 18px;
+    color: var(--olive);
+  }
+  .converged-row code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--olive-dim);
+    color: var(--olive);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  @media (max-width: 760px) {
+    body { padding: 24px 16px; }
+    h1 { font-size: 40px; }
+    .lede { font-size: 18px; }
+    .footnote { grid-template-columns: 1fr; }
+    thead th, tbody td { padding: 12px 12px; }
+    .type-cell .name { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="anim" style="--i:0">
+    <div class="eyebrow">Disagreement Taxonomy</div>
+    <h1>Three kinds of <i>no</i>.</h1>
+    <p class="lede">Not every disagreement deserves a winner. Quorum Court types every claim at the source so the system can route empirical clashes to evidence and refuse to fake-synthesize values clashes.</p>
+  </div>
+
+  <div class="kpis anim" style="--i:1">
+    <div class="kpi">
+      <div class="kpi__num kpi__num--petrol">3</div>
+      <div class="kpi__label">Divergence types</div>
+      <div class="kpi__sub">+ converged</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__num kpi__num--olive">2</div>
+      <div class="kpi__label">Reach the bench</div>
+      <div class="kpi__sub">factual &amp; causal</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__num kpi__num--rust">0</div>
+      <div class="kpi__label">Bench calls on values</div>
+      <div class="kpi__sub">structural, not polite</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi__num">9</div>
+      <div class="kpi__label">Bench cap</div>
+      <div class="kpi__sub">parallel verifications</div>
+    </div>
+  </div>
+
+  <div class="legend anim" style="--i:2">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--resolvable)"></span> evidence resolves it</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--partial)"></span> evidence informs, doesn't decide</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--unresolvable)"></span> no fact resolves it</div>
+  </div>
+
+  <div class="table-wrap anim" style="--i:3">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th class="wide">What's actually being disputed</th>
+            <th class="wide">Example question (from <code style="background:transparent;color:inherit;padding:0;letter-spacing:0">examples/</code>)</th>
+            <th class="narrow">Sent to Bench?</th>
+            <th class="narrow">Verdict shape</th>
+            <th class="narrow">Resolvability</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <tr class="row-factual" style="--i:4">
+            <td class="type-cell">
+              <div class="enum">DIVERGE_FACTUAL</div>
+              <div class="name">Factual</div>
+              <div class="gloss">A claim about the world that <em>could</em> be checked.</div>
+            </td>
+            <td class="wide">
+              Empirical state &mdash; numbers, rates, who said what when. The advocates disagree about <em>what is true</em>, not about what to do about it.
+              <span class="dim">claim_type = factual</span>
+            </td>
+            <td class="wide">
+              <div class="example">
+                Is Rust adoption in production backend services growing faster than Go adoption among Fortune&nbsp;500 companies in 2025?
+                <span class="src">examples/factual_disagreement.py</span>
+              </div>
+            </td>
+            <td>
+              <span class="status status--resolvable">Yes</span>
+              <span class="dim">verify each disputed claim in parallel</span>
+            </td>
+            <td>
+              <code>winning_advocate</code>
+              <span class="dim">scored from <code style="background:transparent;color:inherit;padding:0">supported / refuted</code> ledger</span>
+            </td>
+            <td>
+              <span class="status status--resolvable">Resolvable</span>
+            </td>
+          </tr>
+
+          <tr class="row-causal" style="--i:5">
+            <td class="type-cell">
+              <div class="enum">DIVERGE_CAUSAL</div>
+              <div class="name">Causal</div>
+              <div class="gloss">A claim about <em>why</em> &mdash; mechanism, cause, counterfactual.</div>
+            </td>
+            <td class="wide">
+              Direction of causation, confounders, counterfactuals. The advocates may agree on the correlation but disagree about which lever drives the outcome.
+              <span class="dim">claim_type = causal</span>
+            </td>
+            <td class="wide">
+              <div class="example">
+                Does adopting trunk-based development cause measurable improvements in deployment frequency, or does the correlation come from teams that were already high-performing for other reasons?
+                <span class="src">examples/causal_disagreement.py</span>
+              </div>
+            </td>
+            <td>
+              <span class="status status--resolvable">Yes</span>
+              <span class="dim">verify load-bearing causal claims</span>
+            </td>
+            <td>
+              <code>winning_advocate</code>
+              <span class="dim">if the verified ledger leans one way</span>
+            </td>
+            <td>
+              <span class="status status--partial">Often partial</span>
+            </td>
+          </tr>
+
+          <tr class="row-value" style="--i:6">
+            <td class="type-cell">
+              <div class="enum">DIVERGE_VALUE</div>
+              <div class="name">Value</div>
+              <div class="gloss">A claim about <em>what to prefer</em>, not what is.</div>
+            </td>
+            <td class="wide">
+              Prioritization. Both advocates can accept every fact and still disagree, because they prefer different costs. Phase&nbsp;3 is skipped for these claims by design.
+              <span class="dim">claim_type = value</span>
+            </td>
+            <td class="wide">
+              <div class="example">
+                For a 15-engineer startup at Series&nbsp;A, should the founding team prioritize shipping features fast or investing in code quality and tests?
+                <span class="src">examples/value_disagreement.py</span>
+              </div>
+            </td>
+            <td>
+              <span class="status status--unresolvable">No</span>
+              <span class="dim"><code>_select_claims_for_bench</code> filters them out</span>
+            </td>
+            <td>
+              <code>unresolved_tradeoff</code>
+              <span class="dim"><code>winning_advocate = None</code></span>
+            </td>
+            <td>
+              <span class="status status--unresolvable">Surfaced, not resolved</span>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="converged-row anim" style="--i:7">
+    <strong>+ converged</strong>
+    <span>If Phase&nbsp;2 returns <code>CONVERGED</code>, Phase&nbsp;3 is skipped entirely. Total budget drops to <code>6</code>: four hearing calls, one convergence check, one verdict. The Verdict simply summarizes the agreement.</span>
+  </div>
+
+  <div class="footnote anim" style="--i:8">
+    <div class="note">
+      <h4>Why the value branch is structural, not stylistic.</h4>
+      <p>
+        The schema for the Bench's output, <code>VerificationResult</code>, has no <code>position</code> field at all, and Pydantic <code>extra="forbid"</code> rejects any attempt to smuggle one in. Combined with <code>_select_claims_for_bench</code> filtering value claims out before the Bench is even called, the system is structurally incapable of synthesizing a values clash. That's the architectural commitment, not a polite preference.
+      </p>
+    </div>
+    <div class="note">
+      <h4>Why typing claims at the source matters.</h4>
+      <p>
+        The whole routing logic depends on <code>ClaimType</code> being assigned at the moment an advocate makes the claim &mdash; not retroactively classified by the Bench. That's what lets Phase&nbsp;3 cheaply filter to factual+causal, and what makes value-disagreement honesty <em>cheap</em>: zero Bench calls burned on unresolvable disputes.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
