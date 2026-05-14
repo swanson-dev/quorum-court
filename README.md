@@ -58,7 +58,9 @@ claim verification, and is honest about what kind of disagreement remains.
 │                                                       synthesize.   │
 └─────────────────────────────────────────────────────────────────────┘
 
-Total budget: 6 (converged) … 15 (max). Asserted in tests.
+Total budget: 6 (converged) … 15 (max) on the happy path. Asserted in tests.
+A malformed-response retry (see "Error handling") is a real extra call and
+can push an individual case above 15.
 ```
 
 ### Provider isolation
@@ -83,8 +85,16 @@ Override defaults via `QC_ADVOCATE_A_MODEL` / `QC_ADVOCATE_B_MODEL` /
 ```bash
 python -m pip install -e ".[dev]"
 cp .env.example .env   # fill in three keys
-pytest                  # 15 tests, ~3 seconds
+pytest                  # 23 mocked tests, ~3 seconds — no API calls, no cost
 python -m examples.value_disagreement
+```
+
+The default `pytest` run mocks every SDK call: fast, free, deterministic.
+To verify the pinned model strings and SDK call shapes against live
+providers, run the opt-in smoke tests (real keys + real cost):
+
+```bash
+QC_RUN_SMOKE_TESTS=1 pytest tests/test_smoke_real_api.py -v
 ```
 
 ## Entry point
@@ -120,6 +130,36 @@ duration, network-call cost, on-call burden) do not resolve the question
 because both advocates accept them — they disagree about which costs to
 prefer paying. This is a values choice the user must make, conditional on
 team size, product velocity, and organizational tolerance for ops complexity.
+```
+
+---
+
+## Error handling
+
+Quorum Court fails loudly, never silently. All errors subclass
+`QuorumCourtError`.
+
+**Missing keys.** `run_case` calls `validate_api_keys()` first. Any missing
+provider key raises `MissingAPIKeyError` naming the offender — before a
+single API call is made. There is no same-provider fallback.
+
+**Malformed LLM responses.** When an Advocate or the Bench returns
+unparseable output (prose instead of JSON, a broken schema), the call is
+retried **exactly once** with an explicit reprimand appended to the prompt.
+If the retry also fails, `MalformedResponseError` is raised carrying the
+phase and the raw response text. The retry is a real API call and is
+counted in `call_count` / `calls_by_provider` — the budget accounting stays
+honest. Transient errors from the SDK itself (network, rate limit) are *not*
+retried here; they propagate unchanged.
+
+```python
+from quorum_court import run_case, QuorumCourtError
+
+try:
+    verdict = await run_case(question)
+except QuorumCourtError as e:
+    # MissingAPIKeyError or MalformedResponseError — both carry context.
+    ...
 ```
 
 ---
@@ -160,14 +200,16 @@ the Bench, and Phase 4 is told to surface the tradeoff verbatim.
 ```
 quorum-court/
 ├── quorum_court/
-│   ├── __init__.py          # Public re-exports
+│   ├── __init__.py          # Public re-exports (incl. error types)
 │   ├── case_types.py        # Pydantic contracts; extra="forbid" everywhere
 │   ├── court.py             # run_case() orchestrator + 9-call bench cap
 │   ├── advocates.py         # Phase 1: Hearing
 │   ├── bench.py             # Phases 2, 3, 4
 │   ├── models.py            # Three native call functions, no abstraction
+│   ├── parsing.py           # call_and_parse: retry-once-then-fail wrapper
+│   ├── errors.py            # QuorumCourtError + typed subclasses
 │   └── prompts.py           # All prompts; two TODO(josh) markers for tuning
-├── tests/                   # 15 tests; pytest -v runs in ~3s with mocks
+├── tests/                   # 23 mocked tests + 3 opt-in real-API smoke tests
 └── examples/                # One per non-converged disagreement type
 ```
 
@@ -178,3 +220,7 @@ quorum-court/
 - No local-model support.
 - No web UI, streaming, or MCP integration.
 - No same-provider Bench fallback. If Gemini is down, the case fails loudly.
+
+## License
+
+[MIT](LICENSE) © 2026 Swanson Creative Studios.

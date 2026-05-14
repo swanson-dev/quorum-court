@@ -3,6 +3,10 @@
 The Bench has no persona and never generates new positions. The Pydantic
 schema enforces this structurally; the prompt reinforces it; the test suite
 asserts both layers.
+
+Phases 2 and 3 parse JSON, so they go through ``call_and_parse`` and inherit
+the retry-once-then-fail policy. Phase 4 (the Verdict) returns prose — there
+is nothing to parse, so it records its call directly.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from quorum_court.models import (
     DEFAULT_BENCH_MODEL,
     call_gemini,  # re-exported for test patching
 )
+from quorum_court.parsing import call_and_parse, strip_fences
 from quorum_court.prompts import (
     BENCH_VERIFIER,
     CONVERGENCE_CLASSIFIER,
@@ -38,18 +43,9 @@ __all__ = [
 ]
 
 
-def _strip_fences(text: str) -> str:
-    text = text.strip()
-    if text.startswith("```"):
-        first_nl = text.find("\n")
-        if first_nl >= 0:
-            text = text[first_nl + 1 :]
-        if text.endswith("```"):
-            text = text[:-3]
-    return text.strip()
-
-
 def _record_call(case_record: CaseRecord | None, phase: str) -> None:
+    """Record a non-parsing Bench call (Phase 4). Parsing phases use
+    ``call_and_parse``, which records internally."""
     if case_record is None:
         return
     case_record.calls.append(
@@ -72,10 +68,19 @@ async def classify_convergence(
     """Phase 2 — single Gemini call classifying the disagreement."""
     r1, r2 = _round_payload(rounds)
     prompt = CONVERGENCE_CLASSIFIER.format(question=question, round_1=r1, round_2=r2)
-    raw = await call_gemini(prompt)
-    _record_call(case_record, "convergence")
-    data = json.loads(_strip_fences(raw))
-    return ConvergenceCheck.model_validate(data)
+
+    def _parse(raw: str) -> ConvergenceCheck:
+        return ConvergenceCheck.model_validate(json.loads(strip_fences(raw)))
+
+    return await call_and_parse(
+        call_fn=call_gemini,
+        prompt=prompt,
+        parser=_parse,
+        phase="convergence",
+        provider=BENCH_PROVIDER,
+        model=DEFAULT_BENCH_MODEL,
+        case_record=case_record,
+    )
 
 
 async def verify_claim(
@@ -90,12 +95,25 @@ async def verify_claim(
         statement=claim.statement,
         reasoning=claim.reasoning,
     )
-    raw = await call_gemini(prompt)
-    _record_call(case_record, "bench")
-    data = json.loads(_strip_fences(raw))
-    # Defensive override: claim_id must match the input, not the LLM's echo.
-    data["claim_id"] = claim.id
-    return VerificationResult.model_validate(data)
+
+    def _parse(raw: str) -> VerificationResult:
+        data = json.loads(strip_fences(raw))
+        # Defensive override: claim_id must match the input, not the LLM's
+        # echo. Skip the override on non-dict payloads — model_validate will
+        # raise a ValidationError, which call_and_parse knows how to retry.
+        if isinstance(data, dict):
+            data["claim_id"] = claim.id
+        return VerificationResult.model_validate(data)
+
+    return await call_and_parse(
+        call_fn=call_gemini,
+        prompt=prompt,
+        parser=_parse,
+        phase="bench",
+        provider=BENCH_PROVIDER,
+        model=DEFAULT_BENCH_MODEL,
+        case_record=case_record,
+    )
 
 
 async def verify_claims_parallel(
@@ -123,7 +141,11 @@ async def render_verdict(
     verifications: list[VerificationResult],
     case_record: CaseRecord | None = None,
 ) -> str:
-    """Phase 4 — render the final verdict prose."""
+    """Phase 4 — render the final verdict prose.
+
+    Returns free text, not JSON — there is nothing to parse and therefore
+    nothing to retry. The call is recorded directly.
+    """
     hearing_str = json.dumps(
         [r.model_dump(mode="json") for r in rounds], indent=2
     )
