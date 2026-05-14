@@ -3,14 +3,23 @@
 The Bench should verify the load-bearing causal claims and the Verdict
 should state which causal model the verified evidence supports.
 
-Run: python -m examples.causal_disagreement
+Run with real providers (needs all three API keys):
+    python -m examples.causal_disagreement
+
+Run keyless with the built-in mock scenario (no keys, no cost):
+    QC_MOCK_MODE=1 python -m examples.causal_disagreement
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
 
-from dotenv import load_dotenv
+# Pick the matching mock scenario unless the caller chose one explicitly. This
+# only takes effect when QC_MOCK_MODE is set; a real run ignores it.
+os.environ.setdefault("QC_MOCK_SCENARIO", "causal")
+
+from dotenv import load_dotenv  # noqa: E402
 
 # Must run before importing quorum_court — models.py reads QC_*_MODEL env
 # vars at import time, so .env-pinned model overrides need to be loaded first.

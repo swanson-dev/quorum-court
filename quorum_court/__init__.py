@@ -1,5 +1,7 @@
 """Quorum Court — adversarial debate with cross-provider verification."""
 
+__version__ = "0.1.0"
+
 from quorum_court.case_types import (
     AdvocateTurn,
     CallRecord,
@@ -33,5 +35,6 @@ __all__ = [
     "QuorumCourtError",
     "VerificationResult",
     "Verdict",
+    "__version__",
     "run_case",
 ]

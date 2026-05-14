@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a change or addition to Quorum Court
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Quorum Court is deliberately small. Before filing, please skim the
+        [Non-goals](https://github.com/swanson-dev/quorum-court#non-goals-v1) —
+        proposals that add breadth at the cost of the core thesis (adversarial
+        pressure + cross-provider verification + honest disagreement) are
+        likely to be declined.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this solve? Who hits it, and when?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What would you add or change?
+    validations:
+      required: true
+  - type: textarea
+    id: thesis
+    attributes:
+      label: How does this sharpen the core thesis?
+      description: >
+        Explain how this strengthens adversarial pressure, cross-provider
+        verification, or honest disagreement reporting — rather than just
+        adding surface area.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you weighed, and why you ruled them out.

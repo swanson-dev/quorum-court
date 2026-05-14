@@ -4,14 +4,23 @@ The Bench should NOT pick a winner. The Verdict should surface the tradeoff
 explicitly so the user can make the call. ``unresolved_tradeoff`` will be
 populated; ``winning_advocate`` will stay None.
 
-Run: python -m examples.value_disagreement
+Run with real providers (needs all three API keys):
+    python -m examples.value_disagreement
+
+Run keyless with the built-in mock scenario (no keys, no cost):
+    QC_MOCK_MODE=1 python -m examples.value_disagreement
 """
 
 from __future__ import annotations
 
 import asyncio
+import os
 
-from dotenv import load_dotenv
+# Pick the matching mock scenario unless the caller chose one explicitly. This
+# only takes effect when QC_MOCK_MODE is set; a real run ignores it.
+os.environ.setdefault("QC_MOCK_SCENARIO", "value")
+
+from dotenv import load_dotenv  # noqa: E402
 
 # Must run before importing quorum_court — models.py reads QC_*_MODEL env
 # vars at import time, so .env-pinned model overrides need to be loaded first.

@@ -20,6 +20,7 @@ from google import genai
 from openai import AsyncOpenAI
 
 from quorum_court.errors import MissingAPIKeyError
+from quorum_court.mock import mock_claude, mock_codex, mock_enabled, mock_gemini
 
 DEFAULT_ADVOCATE_A_MODEL: str = os.environ.get("QC_ADVOCATE_A_MODEL", "claude-opus-4-7")
 DEFAULT_ADVOCATE_B_MODEL: str = os.environ.get("QC_ADVOCATE_B_MODEL", "gpt-5")
@@ -41,7 +42,12 @@ def validate_api_keys() -> None:
 
     No same-provider fallback by design — if Gemini is unavailable, the case
     fails. Don't silently downgrade to Claude-judges-Claude.
+
+    Mock mode (``QC_MOCK_MODE=1``) skips the check entirely: it never reaches
+    a real provider, so no keys are required.
     """
+    if mock_enabled():
+        return
     missing = [k for k in REQUIRED_ENV_KEYS if not os.environ.get(k)]
     if missing:
         raise MissingAPIKeyError(missing)
@@ -66,6 +72,8 @@ async def call_claude(
     max_tokens: int = 4096,
 ) -> str:
     """Anthropic native: messages.create + content-block text join."""
+    if mock_enabled():
+        return mock_claude(prompt)
     client = _get_anthropic()
     response = await client.messages.create(
         model=model,
@@ -95,6 +103,8 @@ async def call_codex(prompt: str, *, model: str = DEFAULT_ADVOCATE_B_MODEL) -> s
     The responses API is the right surface for reasoning-tier models —
     proper reasoning-token handling and structured output support.
     """
+    if mock_enabled():
+        return mock_codex(prompt)
     client = _get_openai()
     response = await client.responses.create(model=model, input=prompt)
     return response.output_text
@@ -120,6 +130,8 @@ async def call_gemini(prompt: str, *, model: str = DEFAULT_BENCH_MODEL) -> str:
     ever regresses, swap the body of this function only; nothing else
     needs to change.
     """
+    if mock_enabled():
+        return mock_gemini(prompt)
     client = _get_gemini()
     response = await client.aio.models.generate_content(
         model=model,
