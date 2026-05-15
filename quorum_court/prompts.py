@@ -1,16 +1,13 @@
-"""All prompts, one per phase. Drafted but flagged for hand-tuning.
+"""All prompts, one per phase. Drafted, then hand-tuned.
 
 The adversarial pressure of the entire system lives in HEARING_PROPOSER /
 HEARING_ATTACKER and the boundary between diverge_causal and diverge_value
-in CONVERGENCE_CLASSIFIER. These are TODO(josh) — see comments inline.
+in CONVERGENCE_CLASSIFIER. See ``docs/TUNING.md`` for the locked-in decisions
+and the reasoning behind them.
 """
 
 from __future__ import annotations
 
-# TODO(josh): hand-tune attack framing. Current default is "find the
-# load-bearing assumption and pressure-test it" rather than "break the
-# weakest claim". The former produces deeper attacks; the latter is faster
-# but lower-signal.
 HEARING_PROPOSER = """\
 You are an Advocate in a structured legal-style proceeding.
 
@@ -61,10 +58,6 @@ Output strict JSON matching this schema (no prose, no markdown fences):
 }}
 """
 
-# TODO(josh): hand-tune the boundary between diverge_causal and diverge_value.
-# Empirically, "values disagreements wearing causal clothing" are the most
-# common failure mode of LLM debate. Default rubric below errs toward
-# diverge_value when in doubt.
 CONVERGENCE_CLASSIFIER = """\
 You are the Bench. You do not take a side. Read both Hearing rounds and
 classify the disagreement.
@@ -83,8 +76,11 @@ Choose ONE disagreement_type:
 - diverge_causal: they disagree about mechanism / cause-and-effect
 - diverge_value: they disagree about what to prioritize — no fact resolves it
 
-When in doubt between causal and value, prefer value. Most "causal" disputes
-between informed advocates are values dressed up as mechanism.
+When the disagreement could be classified as either causal or value, apply
+this test: ask what observation, even in principle, would change either
+advocate's mind. If a specific observation could resolve it, classify as
+diverge_causal. If no possible observation would resolve it — the advocates
+simply prefer different costs or outcomes — classify as diverge_value.
 
 Output strict JSON (no prose, no markdown fences):
 {{
