@@ -248,7 +248,7 @@ quorum-court/
 │   ├── mock.py              # Keyless mock mode: scenarios + phase detection
 │   ├── parsing.py           # call_and_parse: retry-once-then-fail wrapper
 │   ├── errors.py            # QuorumCourtError + typed subclasses
-│   ├── prompts.py           # All prompts; two TODO(josh) markers for tuning
+│   ├── prompts.py           # All prompts. Hand-tuned; see docs/TUNING.md.
 │   └── cli.py               # quorum-court console-script entry point
 ├── tests/                   # mocked + mock-mode + CLI tests; 3 opt-in smoke tests
 ├── examples/                # One per non-converged disagreement type
@@ -267,8 +267,8 @@ quorum-court/
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). You can
 develop and test the entire pipeline keyless via mock mode, so no API keys or
-cost are needed to get started. The two `TODO(josh)` markers in `prompts.py`
-are well-scoped good first issues. Changes are tracked in
+cost are needed to get started. Prompt-tuning decisions are logged in
+[docs/TUNING.md](docs/TUNING.md). Changes are tracked in
 [CHANGELOG.md](CHANGELOG.md).
 
 ## License
