@@ -74,14 +74,12 @@ will fail CI:
 
 ## Good first issues
 
-The two `TODO(josh)` markers in `quorum_court/prompts.py` are open, well-scoped
-prompt-tuning problems and a good way in:
-
-1. **Attack framing** in `HEARING_PROPOSER` / `HEARING_ATTACKER` — "find the
-   load-bearing assumption" vs. "break the weakest claim".
-2. **The `diverge_causal` / `diverge_value` boundary** in
-   `CONVERGENCE_CLASSIFIER` — "values disagreements wearing causal clothing"
-   are the most common failure mode of LLM debate.
+The two `TODO(josh)` prompt-tuning markers that once sat in
+`quorum_court/prompts.py` were resolved in v0.2.0. The reasoning behind both
+decisions is logged in [`docs/TUNING.md`](docs/TUNING.md). New tuning
+proposals are welcome — open an issue, point at the prompt and the
+behavior you'd like to change, and we can discuss whether it belongs in
+the next release's TUNING.md entry.
 
 Prompt changes should come with reasoning and, ideally, a smoke-test
 observation. If you change a prompt's wording, update the matching anchor

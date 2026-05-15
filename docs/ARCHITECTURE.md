@@ -118,7 +118,7 @@ quorum_court/
 ├── models.py        Three native provider call functions + mock guards
 ├── mock.py          Keyless mock mode: scenarios + phase detection
 ├── parsing.py       call_and_parse: retry-once-then-fail wrapper
-├── prompts.py       All four phase prompts (two TODO(josh) tuning markers)
+├── prompts.py       All four phase prompts. Hand-tuned; see docs/TUNING.md.
 ├── errors.py        QuorumCourtError + typed subclasses
 └── cli.py           quorum-court console-script entry point
 ```

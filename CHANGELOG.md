@@ -5,7 +5,7 @@ All notable changes to Quorum Court are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-05-15
 
 ### Added
 
@@ -31,6 +31,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The three example scripts now document a keyless `QC_MOCK_MODE=1`
   invocation and default to their matching mock scenario.
+- **CONVERGENCE_CLASSIFIER rubric.** Replaced the flat "prefer value when in
+  doubt" tiebreaker with an in-principle-resolvability test: classification
+  derives from whether any observation could resolve the disagreement, rather
+  than from an asserted bias. The rewrite is theory-driven — live behavioral
+  verification was deferred to a future evaluation-harness phase. See
+  `docs/TUNING.md` for the reasoning and the explicit "Live verification
+  deferred" note.
+
+### Removed
+
+- Both `TODO(josh)` markers in `quorum_court/prompts.py`. The decisions they
+  flagged are now resolved and documented in `docs/TUNING.md`; the
+  `HEARING_ATTACKER` framing is kept unchanged, and the `CONVERGENCE_CLASSIFIER`
+  tiebreaker is rewritten as described under "Changed".
+- Stale `TODO(josh)` references in `README.md` and `CONTRIBUTING.md` that
+  advertised the markers as open good-first-issues. Replaced with pointers
+  to `docs/TUNING.md`.
 
 ## [0.1.0] - 2026-05-14
 
@@ -50,5 +67,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HTML diagrams for the architecture, deliberation flow, and disagreement
   taxonomy.
 
-[Unreleased]: https://github.com/swanson-dev/quorum-court/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/swanson-dev/quorum-court/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/swanson-dev/quorum-court/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/swanson-dev/quorum-court/releases/tag/v0.1.0
