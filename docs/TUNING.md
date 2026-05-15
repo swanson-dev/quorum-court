@@ -31,6 +31,15 @@ scale.
 harness, an anchoring example is a guess that could overfit the classifier
 to its surface features.
 
+**Live verification deferred.** v0.2.0 ships the rubric rewrite without
+running the example scripts against live providers. The decision is
+theory-driven (no observed behavioral regression, no observed improvement).
+The next-phase evaluation harness will measure this rewrite against a
+labeled dataset; until then, treat the rule as a plausible upgrade rather
+than a measured one. If you encounter unexpected `diverge_value`
+classifications on cases that should be `diverge_causal` (or vice versa),
+that is real evidence and worth filing an issue against this entry.
+
 ### HEARING_ATTACKER — attack framing
 
 **Question.** Should attackers target the load-bearing assumption of the
